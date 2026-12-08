@@ -145,6 +145,23 @@ test.describe("pro user", () => {
     await bookFirstEvent(page);
   });
 
+  test("can copy the booking summary from the success page", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await bookFirstEvent(page);
+
+    const title = (await page.locator('[data-testid="booking-title"]').innerText()).trim();
+
+    await page.locator('[data-testid="copy-booking-summary"]').click();
+    await expect(page.getByText("Booking summary copied to clipboard")).toBeVisible();
+
+    const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
+    const lines = clipboardText.split("\n");
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toBe(`What: ${title}`);
+    expect(lines[1]).toMatch(/^When: .+ - .+$/);
+    expect(lines[2]).toMatch(/^Timezone: .+$/);
+  });
+
   test("can reschedule a booking", async ({ page, users, bookings }) => {
     const [pro] = users.get();
     const [eventType] = pro.eventTypes;
@@ -241,6 +258,7 @@ test.describe("pro user", () => {
     expect(page.url()).not.toContain("rescheduleUid");
     const cancelledHeadline = page.locator('[data-testid="cancelled-headline"]');
     await expect(cancelledHeadline).toBeVisible();
+    await expect(page.locator('[data-testid="copy-booking-summary"]')).toBeHidden();
   });
 
   test("can book an event that requires confirmation and then that booking can be accepted by organizer", async ({
