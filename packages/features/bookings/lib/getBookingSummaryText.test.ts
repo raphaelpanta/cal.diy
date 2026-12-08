@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import * as dayjsLib from "@calcom/lib/dayjs";
 
+import type { GetBookingSummaryTextParams } from "./getBookingSummaryText";
 import { getBookingSummaryText } from "./getBookingSummaryText";
 
 const mockT = ((key: string) => key) as TFunction;
 
-const baseParams = {
+const baseParams: GetBookingSummaryTextParams = {
   title: "30 min between Pro Example and testBooker",
   startTime: new Date("2026-12-08T13:00:00Z"),
   endTime: new Date("2026-12-08T13:30:00Z"),
@@ -17,7 +18,7 @@ const baseParams = {
   t: mockT,
 };
 
-const getLines = (text: string) => text.split("\n");
+const getLines = (text: string): string[] => text.split("\n");
 
 describe("getBookingSummaryText", () => {
   it("formats title, date, 12h time and tz name in en", () => {
