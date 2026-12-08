@@ -1,7 +1,7 @@
 # Plan: Copy booking summary
 
 _Date: 2026-12-08 · Commit: 06531fbda0 · Research: `specs/copy-booking-summary/research.md`_
-_Status: **in progress** (approved 2026-12-08 via `/implement`; assumptions Q2-layout, Q4–Q7 accepted)_
+_Status: **implemented** (approved 2026-12-08 via `/implement`; assumptions Q2-layout, Q4–Q7 accepted). Branch `feat/exercicio-005`_
 
 ## Task
 Add a "Copy booking summary" button to the booking page (`/booking/[uid]`). It copies the booking's title, date, start–end time and time zone to the clipboard, formatted exactly as the page shows them, and gives success or error feedback with a toast. Everything happens in the browser: no new endpoint or query, and nothing is sent to any service. The host's booking details panel and the bookings list are not changed.
@@ -135,5 +135,13 @@ Command: `yarn test packages/features/bookings/lib/getBookingSummaryText.test.ts
 - Copying location, attendees, meeting link or the full recurring series; a Web Share / `mailto:` option.
 - Translating the new keys into the other 43 locales by hand.
 
+## Deviations
+- **Extra commit** `b4937c9601`: added explicit types (`GetBookingSummaryTextParams`, `string[]`) in the unit test and `(): void` on `handleCopySummary` to clear biome `useExplicitType` notices. There is no behaviour change.
+- **Extra unit test** `"accepts ISO strings for start and end time"`, because `bookingInfo.startTime` can be serialized as a string in page props.
+- **Button** has `type="button"`, which the plan didn't mention, so it can never submit a surrounding form.
+- **E2E** asserts the first clipboard line equals `What: <booking-title text>` exactly, which is stricter than "contains".
+- **Manual checks** (24h, `?cancel=true`, insecure context) were not done by the implementer. The e2e test covers the success toast, the clipboard content and the cancelled-booking case. The rest is left for the reviewer.
+
 ## Changelog
 - 2026-12-08 — first version
+- 2026-12-08 — implemented on `feat/exercicio-005`; deviations recorded above
