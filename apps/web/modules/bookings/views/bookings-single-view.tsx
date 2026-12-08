@@ -22,6 +22,7 @@ import {
   useIsEmbed,
 } from "@calcom/embed-core/embed-iframe";
 import { Price } from "@calcom/features/bookings/components/event-meta/Price";
+import { getBookingSummaryText } from "@calcom/features/bookings/lib/getBookingSummaryText";
 import { getCalendarLinks, CalendarLinkType } from "@calcom/features/bookings/lib/getCalendarLinks";
 import { RATING_OPTIONS, validateRating } from "@calcom/features/bookings/lib/rating";
 import { isWithinMinimumRescheduleNotice as isWithinMinimumRescheduleNoticeUtil } from "@calcom/features/bookings/lib/reschedule/isWithinMinimumRescheduleNotice";
@@ -32,6 +33,7 @@ import { APP_NAME } from "@calcom/lib/constants";
 import { formatToLocalizedDate, formatToLocalizedTime, formatToLocalizedTimezone } from "@calcom/lib/dayjs";
 import useGetBrandingColours from "@calcom/lib/getBrandColours";
 import { useCompatSearchParams } from "@calcom/lib/hooks/useCompatSearchParams";
+import { useCopy } from "@calcom/lib/hooks/useCopy";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { useRouterQuery } from "@calcom/lib/hooks/useRouterQuery";
 import useTheme from "@calcom/lib/hooks/useTheme";
@@ -106,7 +108,10 @@ const useBrandColors = ({
 };
 
 export default function Success(props: PageProps) {
-  const { t } = useLocale();
+  const {
+    t,
+    i18n: { language },
+  } = useLocale();
   const router = useRouter();
   const routerQuery = useRouterQuery();
   const pathname = usePathname();
@@ -172,6 +177,7 @@ export default function Success(props: PageProps) {
     props?.userTimeFormat ? props.userTimeFormat === 24 : isBrowserLocale24h()
   );
   const { data: session } = useSession();
+  const { copyToClipboard } = useCopy();
   const isHost = props.isLoggedInUserHost;
 
   const [showUtmParams, setShowUtmParams] = useState(false);
@@ -282,6 +288,25 @@ export default function Success(props: PageProps) {
   const isRoundRobin = eventType.schedulingType === SchedulingType.ROUND_ROBIN;
 
   const eventName = getEventName(eventNameObject, true);
+  const displayedTitle =
+    isRoundRobin && typeof bookingInfo.title === "string" ? bookingInfo.title : eventName;
+
+  const handleCopySummary = (): void =>
+    copyToClipboard(
+      getBookingSummaryText({
+        title: displayedTitle,
+        startTime: bookingInfo.startTime,
+        endTime: bookingInfo.endTime,
+        timeZone: tz,
+        locale: language,
+        hour12: !is24h,
+        t,
+      }),
+      {
+        onSuccess: () => showToast(t("booking_summary_copied"), "success"),
+        onFailure: () => showToast(t("copy_booking_summary_failed"), "error"),
+      }
+    );
   // Confirmation can be needed in two cases as of now
   // - Event Type has require confirmation option enabled always
   // - EventType has conditionally enabled confirmation option based on how far the booking is scheduled.
@@ -600,11 +625,7 @@ export default function Success(props: PageProps) {
                         <div
                           className="wrap-break-word col-span-2 mb-6 last:mb-0"
                           data-testid="booking-title">
-                          {isRoundRobin
-                            ? typeof bookingInfo.title === "string"
-                              ? bookingInfo.title
-                              : eventName
-                            : eventName}
+                          {displayedTitle}
                         </div>
                         <div className="font-medium">{t("when")}</div>
                         <div className="col-span-2 mb-6 last:mb-0">
@@ -840,6 +861,19 @@ export default function Success(props: PageProps) {
                           );
                         })}
                       </div>
+                      {!isCancelled && !isCancellationMode && !isEmbed && (
+                        <div className="mt-6 flex justify-center">
+                          <Button
+                            type="button"
+                            color="secondary"
+                            size="sm"
+                            StartIcon="clipboard"
+                            data-testid="copy-booking-summary"
+                            onClick={handleCopySummary}>
+                            {t("copy_booking_summary")}
+                          </Button>
+                        </div>
+                      )}
                     </div>
                     {requiresLoginToUpdate && (
                       <>
